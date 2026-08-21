@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/theisegoria/game-debug-mcp/main/schemas/project.schema.json",
+  "title": "Game Debug project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "project_id", "evidence_root", "frame_budget_ms"],
+  "properties": {
+    "schema": { "const": "org.gamedebug.project.v1" },
+    "project_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "evidence_root": { "const": ".game-debug/evidence" },
+    "frame_budget_ms": { "type": "number", "exclusiveMinimum": 0 },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxArtifactBytes": { "type": "integer", "minimum": 1 },
+        "maxElements": { "type": "integer", "minimum": 1 },
+        "maxDecodedBytes": { "type": "integer", "minimum": 1 },
+        "maxComparisonBytes": { "type": "integer", "minimum": 1 },
+        "maxTraceBytes": { "type": "integer", "minimum": 1 },
+        "maxTraceFrames": { "type": "integer", "minimum": 1 },
+        "maxPassesPerFrame": { "type": "integer", "minimum": 1 },
+        "maxTotalPasses": { "type": "integer", "minimum": 1 },
+        "maxTraceStringLength": { "type": "integer", "minimum": 1 },
+        "maxBundles": { "type": "integer", "minimum": 1 },
+        "maxUniqueIds": { "type": "integer", "minimum": 1 },
+        "maxPreviewBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "proof_axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_validation": { "const": "unproven" },
+        "cpu_execution": { "const": "unproven" },
+        "gpu_submission": { "const": "unproven" },
+        "gpu_completion": { "const": "unproven" },
+        "pixel_readback": { "const": "unproven" },
+        "performance": { "const": "unproven" },
+        "human_review": { "const": "unproven" }
+      }
+    }
+  }
+}

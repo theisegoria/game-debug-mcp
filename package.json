@@ -1,0 +1,53 @@
+{
+  "name": "@theisegoria/game-debug-mcp",
+  "version": "0.1.0",
+  "description": "Model-neutral visual and performance debugging from sealed game-rendering evidence.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "game-debug": "./bin/game-debug.mjs",
+    "game-debug-mcp": "./bin/game-debug-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin",
+    "docs",
+    "schemas",
+    "scripts",
+    "src",
+    "tests",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "check": "npm run format:check && npm run test && npm run smoke && npm run scan:private",
+    "demo": "node ./bin/game-debug.mjs demo ./examples/demo-project --force",
+    "format:check": "node ./scripts/format-check.mjs",
+    "smoke": "node ./scripts/protocol-smoke.mjs",
+    "scan:private": "node ./scripts/scan-private-names.mjs",
+    "test": "node --test --test-reporter=spec ./tests/*.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theisegoria/game-debug-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/theisegoria/game-debug-mcp/issues"
+  },
+  "homepage": "https://github.com/theisegoria/game-debug-mcp#readme",
+  "keywords": [
+    "mcp",
+    "game-development",
+    "visual-debugging",
+    "rendering",
+    "performance",
+    "ai"
+  ]
+}

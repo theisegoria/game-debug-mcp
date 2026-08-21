@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/theisegoria/game-debug-mcp/main/schemas/frame-bundle.schema.json",
+  "title": "Game Debug frame bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "bundle_id", "suite_id", "set_id", "case_id", "identity", "buffers", "evidence"],
+  "properties": {
+    "schema": { "const": "org.gamedebug.frame_bundle.v1" },
+    "bundle_id": { "$ref": "#/$defs/id" },
+    "suite_id": { "$ref": "#/$defs/id" },
+    "set_id": { "$ref": "#/$defs/id" },
+    "case_id": { "$ref": "#/$defs/id" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "mode": { "type": "string", "minLength": 1 }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_revision", "workload_id", "frame_index", "backend", "hardware_id", "width", "height", "render_scale", "settings_hash", "camera_hash"],
+      "properties": {
+        "source_revision": { "type": "string", "minLength": 1 },
+        "workload_id": { "type": "string", "minLength": 1 },
+        "frame_index": { "type": "integer", "minimum": 0 },
+        "backend": { "type": "string", "minLength": 1 },
+        "hardware_id": { "type": "string", "minLength": 1 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "render_scale": { "type": "number", "exclusiveMinimum": 0 },
+        "settings_hash": { "type": "string", "minLength": 1 },
+        "camera_hash": { "type": "string", "minLength": 1 }
+      }
+    },
+    "buffers": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/bufferArtifact" } },
+    "graph": { "$ref": "#/$defs/genericArtifact" },
+    "trace": { "$ref": "#/$defs/genericArtifact" },
+    "capture_receipt": { "$ref": "#/$defs/genericArtifact" },
+    "review": { "$ref": "#/$defs/genericArtifact" },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_validation": { "$ref": "#/$defs/proofClaim" },
+        "cpu_execution": { "$ref": "#/$defs/proofClaim" },
+        "gpu_submission": { "$ref": "#/$defs/proofClaim" },
+        "gpu_completion": { "$ref": "#/$defs/proofClaim" },
+        "pixel_readback": { "$ref": "#/$defs/proofClaim" },
+        "performance": { "$ref": "#/$defs/proofClaim" },
+        "human_review": { "$ref": "#/$defs/proofClaim" }
+      }
+    },
+    "bundle_seal": { "$ref": "#/$defs/sha256" },
+    "notes": { "type": "string" }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "genericArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "schema": { "type": "string", "minLength": 1 },
+        "mime_type": { "type": "string", "minLength": 1 }
+      }
+    },
+    "bufferArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic", "path"],
+      "properties": {
+        "semantic": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "enum": ["color", "mask", "categorical", "normal", "scalar", "vector"] },
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "color_space": { "type": "string", "minLength": 1 },
+        "encoding": { "enum": ["unorm", "signed"] },
+        "mime_type": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proofClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["unproven", "declared", "observed", "passed", "failed"] },
+        "receipt": { "type": "string", "minLength": 1 },
+        "receipt_sha256": { "$ref": "#/$defs/sha256" },
+        "authority": { "type": "string" },
+        "note": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["observed", "passed", "failed"] } }, "required": ["status"] },
+          "then": { "required": ["receipt"] }
+        },
+        {
+          "if": { "required": ["receipt_sha256"] },
+          "then": { "required": ["receipt"] }
+        }
+      ]
+    }
+  }
+}

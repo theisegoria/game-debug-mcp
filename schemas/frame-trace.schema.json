@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/theisegoria/game-debug-mcp/main/schemas/frame-trace.schema.json",
+  "title": "Game Debug frame trace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "identity", "frames"],
+  "properties": {
+    "schema": { "const": "org.gamedebug.frame_trace.v1" },
+    "trace_id": { "type": "string", "minLength": 1, "maxLength": 1024 },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hardware_id", "backend", "workload_id", "width", "height", "render_scale", "settings_hash"],
+      "properties": {
+        "hardware_id": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "backend": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "workload_id": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "render_scale": { "type": "number", "exclusiveMinimum": 0 },
+        "settings_hash": { "type": "string", "minLength": 1, "maxLength": 1024 }
+      }
+    },
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["frame_index", "frame_ms"],
+        "properties": {
+          "frame_index": { "type": "integer", "minimum": 0 },
+          "frame_ms": { "type": "number", "minimum": 0 },
+          "passes": {
+            "type": "array",
+            "maxItems": 4096,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "gpu_ms"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                "gpu_ms": { "type": "number", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
