@@ -9,12 +9,14 @@ import {
   readRegularFileContained,
   resolveContained,
   sha256,
+  statRegularFileContained,
   stableJson,
 } from "./fs-guard.mjs";
 import { loadProject } from "./project.mjs";
 import { semanticDefinition } from "./tensor.mjs";
 
 const MANIFEST_NAME = "manifest.json";
+const MAX_ARTIFACT_ROLES = 256;
 
 export function computeBundleSeal(manifest) {
   const unsigned = { ...manifest };
@@ -195,8 +197,12 @@ export function validateManifestStructure(manifest, expectedBundleId = undefined
     });
   }
   validateIdentity(manifest.identity);
-  if (!Array.isArray(manifest.buffers) || manifest.buffers.length === 0) {
-    fail("invalid_manifest", "buffers must be a non-empty array");
+  if (
+    !Array.isArray(manifest.buffers) ||
+    manifest.buffers.length === 0 ||
+    manifest.buffers.length > MAX_ARTIFACT_ROLES
+  ) {
+    fail("invalid_manifest", `buffers must contain between 1 and ${MAX_ARTIFACT_ROLES} entries`);
   }
   const semantics = new Set();
   const paths = new Set();
@@ -257,6 +263,28 @@ export function artifactEntries(manifest) {
   return entries;
 }
 
+async function assertDistinctArtifactFiles(bundleRoot, manifest, limits) {
+  const entries = artifactEntries(manifest);
+  if (entries.length > MAX_ARTIFACT_ROLES) {
+    fail("too_many_artifacts", `Bundle exceeds the ${MAX_ARTIFACT_ROLES}-artifact safety limit`);
+  }
+  const identities = new Map();
+  for (const entry of entries) {
+    const artifact = await statRegularFileContained(bundleRoot, entry.path, {
+      maxBytes: limits.maxArtifactBytes,
+      field: entry.role,
+    });
+    const prior = identities.get(artifact.identity);
+    if (prior !== undefined) {
+      fail("duplicate_artifact_identity", "Two evidence roles resolve to the same physical file", {
+        first_role: prior,
+        second_role: entry.role,
+      });
+    }
+    identities.set(artifact.identity, entry.role);
+  }
+}
+
 export async function loadBundle(projectOrRoot, bundleId) {
   assertSafeId(bundleId, "bundle_id");
   const project = typeof projectOrRoot === "string" ? await loadProject(projectOrRoot) : projectOrRoot;
@@ -281,6 +309,7 @@ export async function loadBundle(projectOrRoot, bundleId) {
       actual: computedSeal,
     });
   }
+  await assertDistinctArtifactFiles(bundleRoot, manifest, project.limits);
   return { project, bundleRoot, manifest };
 }
 

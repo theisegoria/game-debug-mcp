@@ -1,5 +1,5 @@
 export const PRODUCT_NAME = "Game Debug MCP";
-export const PRODUCT_VERSION = "0.1.0";
+export const PRODUCT_VERSION = "0.1.1";
 
 export const PROJECT_SCHEMA = "org.gamedebug.project.v1";
 export const BUNDLE_SCHEMA = "org.gamedebug.frame_bundle.v1";

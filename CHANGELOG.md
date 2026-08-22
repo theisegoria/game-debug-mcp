@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 — 2026-08-22
+
+Evidence-boundary hardening:
+
+- rejects hard-linked artifacts and distinct semantic roles that resolve to one physical file;
+- bounds artifact-role counts before filesystem admission;
+- verifies stable descriptor identity before and after reads and rejects files changed during a read;
+- repeats path containment and pathname-to-descriptor identity checks after opening; and
+- documents the remaining pure-Node proof ceiling against an actively racing hostile same-user process.
+
 ## 0.1.0 — 2026-08-21
 
 Initial public release:

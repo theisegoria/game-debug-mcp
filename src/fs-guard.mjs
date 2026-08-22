@@ -61,11 +61,21 @@ async function rejectSymlinkComponents(rootReal, relative, field) {
   }
 }
 
-export async function readRegularFileContained(
-  root,
-  relative,
-  { maxBytes = DEFAULT_LIMITS.maxArtifactBytes, field = "path" } = {},
-) {
+function fileIdentity(info) {
+  return `${info.dev.toString()}:${info.ino.toString()}`;
+}
+
+function sameOpenedFile(before, after) {
+  return (
+    before.dev === after.dev &&
+    before.ino === after.ino &&
+    before.size === after.size &&
+    before.mtimeNs === after.mtimeNs &&
+    before.ctimeNs === after.ctimeNs
+  );
+}
+
+async function openRegularFileContained(root, relative, maxBytes, field) {
   const absolute = resolveContained(root, relative, field);
   const rootReal = await realpath(root);
   await rejectSymlinkComponents(rootReal, relative, field);
@@ -75,30 +85,95 @@ export async function readRegularFileContained(
   try {
     handle = await open(resolved, fsConstants.O_RDONLY | noFollow);
   } catch (error) {
-    fail(error.code === "ELOOP" ? "symlink_refused" : "artifact_open_failed", `Could not safely open artifact: ${relative}`, {
-      field,
-      cause: error.code,
-    });
+    fail(
+      error.code === "ELOOP" ? "symlink_refused" : "artifact_open_failed",
+      `Could not safely open artifact: ${relative}`,
+      { field, cause: error.code },
+    );
   }
+
   try {
-    const info = await handle.stat();
+    const info = await handle.stat({ bigint: true });
     if (!info.isFile()) fail("not_regular_file", `Evidence artifact is not a regular file: ${relative}`, { field });
-    if (info.size > maxBytes) {
+    if (info.nlink !== 1n) {
+      fail("hard_link_refused", `Hard-linked evidence artifacts are not accepted: ${relative}`, {
+        field,
+        links: info.nlink.toString(),
+      });
+    }
+    if (info.size > BigInt(maxBytes)) {
       fail("artifact_too_large", `Evidence artifact exceeds the configured byte limit: ${relative}`, {
-        bytes: info.size,
+        bytes: info.size.toString(),
         maxBytes,
       });
     }
-    const bytes = await handle.readFile();
+
+    // Re-resolve after opening and compare the pathname leaf to the descriptor.
+    // This closes ordinary rename/symlink swaps around the pre-open checks. A
+    // hostile same-user process racing every check remains outside the pure
+    // Node threat model and is documented as such in SECURITY.md.
+    const rootAfter = await realpath(root);
+    if (rootAfter !== rootReal) fail("path_changed", `Evidence root changed while opening: ${relative}`, { field });
+    const resolvedAfter = assertContainedRealPath(rootReal, await realpath(absolute), field);
+    if (resolvedAfter !== resolved) fail("path_changed", `Evidence path changed while opening: ${relative}`, { field });
+    const pathInfo = await lstat(resolvedAfter, { bigint: true });
+    if (pathInfo.isSymbolicLink() || fileIdentity(pathInfo) !== fileIdentity(info)) {
+      fail("path_changed", `Evidence path identity changed while opening: ${relative}`, { field });
+    }
+    return { absolute: resolved, handle, info, identity: fileIdentity(info) };
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
+}
+
+export async function statRegularFileContained(
+  root,
+  relative,
+  { maxBytes = DEFAULT_LIMITS.maxArtifactBytes, field = "path" } = {},
+) {
+  const opened = await openRegularFileContained(root, relative, maxBytes, field);
+  try {
+    return {
+      absolute: opened.absolute,
+      identity: opened.identity,
+      size: Number(opened.info.size),
+    };
+  } finally {
+    await opened.handle.close();
+  }
+}
+
+export async function readRegularFileContained(
+  root,
+  relative,
+  { maxBytes = DEFAULT_LIMITS.maxArtifactBytes, field = "path" } = {},
+) {
+  const opened = await openRegularFileContained(root, relative, maxBytes, field);
+  try {
+    const bytes = await opened.handle.readFile();
     if (bytes.length > maxBytes) {
       fail("artifact_too_large", `Evidence artifact grew beyond the configured byte limit: ${relative}`, {
         bytes: bytes.length,
         maxBytes,
       });
     }
-    return { absolute: resolved, bytes, info };
+    const after = await opened.handle.stat({ bigint: true });
+    if (!sameOpenedFile(opened.info, after) || after.size !== BigInt(bytes.length)) {
+      fail("artifact_changed_during_read", `Evidence artifact changed while it was read: ${relative}`, { field });
+    }
+    return {
+      absolute: opened.absolute,
+      bytes,
+      info: {
+        size: Number(after.size),
+        dev: Number(after.dev),
+        ino: Number(after.ino),
+      },
+      identity: opened.identity,
+    };
   } finally {
-    await handle.close();
+    await opened.handle.close();
   }
 }
 

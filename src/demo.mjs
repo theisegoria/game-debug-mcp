@@ -129,7 +129,7 @@ function manifest({ bundleId, setId, caseId, sourceRevision, semantics, includeT
     set_id: setId,
     case_id: caseId,
     created_at: "2026-01-01T00:00:00.000Z",
-    producer: { name: "game-debug-demo", version: "0.1.0", mode: "synthetic_fixture" },
+    producer: { name: "game-debug-demo", version: "0.1.1", mode: "synthetic_fixture" },
     identity: {
       source_revision: sourceRevision,
       workload_id: caseId,

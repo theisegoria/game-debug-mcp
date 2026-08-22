@@ -1,6 +1,6 @@
 {
   "name": "@theisegoria/game-debug-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Model-neutral visual and performance debugging from sealed game-rendering evidence.",
   "type": "module",
   "license": "Apache-2.0",

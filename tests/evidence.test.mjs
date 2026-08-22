@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import { createDemoProject } from "../src/demo.mjs";
-import { loadBundle, validateBundle, validateManifestStructure } from "../src/evidence.mjs";
+import {
+  computeBundleSeal,
+  loadBundle,
+  validateBundle,
+  validateManifestStructure,
+} from "../src/evidence.mjs";
 import { loadProject } from "../src/project.mjs";
 
 async function fixture() {
@@ -70,6 +75,50 @@ test("symlinked evidence artifacts are refused", async (context) => {
   await rm(artifact);
   await symlink(target, artifact);
   await assert.rejects(() => validateBundle(project, bundle.manifest.bundle_id), /Symbolic links are not accepted/);
+});
+
+test("two semantic roles cannot alias one physical artifact", async (context) => {
+  const { temporary, project } = await fixture();
+  context.after(() => rm(temporary, { recursive: true, force: true }));
+  const bundleRoot = path.join(project, ".game-debug", "evidence", "baseline-material-shift");
+  const manifestPath = path.join(bundleRoot, "manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const source = path.join(bundleRoot, manifest.buffers[0].path);
+  const aliasRelative = "buffers/physical-alias.png";
+  await link(source, path.join(bundleRoot, aliasRelative));
+  manifest.buffers[1].path = aliasRelative;
+  manifest.buffers[1].sha256 = manifest.buffers[0].sha256;
+  manifest.bundle_seal = computeBundleSeal(manifest);
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  await assert.rejects(
+    () => loadBundle(project, manifest.bundle_id),
+    (error) => error?.code === "hard_link_refused" || error?.code === "duplicate_artifact_identity",
+  );
+});
+
+test("case-equivalent artifact roles are rejected on case-insensitive volumes", async (context) => {
+  const { temporary, project } = await fixture();
+  context.after(() => rm(temporary, { recursive: true, force: true }));
+  const bundleRoot = path.join(project, ".game-debug", "evidence", "baseline-material-shift");
+  const manifestPath = path.join(bundleRoot, "manifest.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const sourceEntry = manifest.buffers.find((entry) => entry.semantic === "beauty");
+  const caseAlias = sourceEntry.path.replace("beauty.png", "BEAUTY.PNG");
+  try {
+    await readFile(path.join(bundleRoot, caseAlias));
+  } catch {
+    context.skip("fixture volume is case-sensitive");
+    return;
+  }
+  const targetEntry = manifest.buffers.find((entry) => entry.semantic === "albedo");
+  targetEntry.path = caseAlias;
+  targetEntry.sha256 = sourceEntry.sha256;
+  manifest.bundle_seal = computeBundleSeal(manifest);
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  await assert.rejects(
+    () => loadBundle(project, manifest.bundle_id),
+    (error) => error?.code === "duplicate_artifact_identity",
+  );
 });
 
 test("unsealed project bundles cannot enter analysis", async (context) => {
