@@ -69,6 +69,8 @@ function sameOpenedFile(before, after) {
   return (
     before.dev === after.dev &&
     before.ino === after.ino &&
+    before.nlink === after.nlink &&
+    after.nlink === 1n &&
     before.size === after.size &&
     before.mtimeNs === after.mtimeNs &&
     before.ctimeNs === after.ctimeNs
