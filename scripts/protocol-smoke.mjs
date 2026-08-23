@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 import { createDemoProject } from "../src/demo.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const packageManifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+let packageLock = null;
+try {
+  packageLock = JSON.parse(await readFile(path.join(root, "package-lock.json"), "utf8"));
+} catch (error) {
+  if (error?.code !== "ENOENT") throw error;
+}
 const temporary = await mkdtemp(path.join(os.tmpdir(), "game-debug-smoke-"));
 const project = path.join(temporary, "demo");
 await createDemoProject(project);
@@ -77,6 +84,10 @@ try {
   });
   child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
   const listed = await request("tools/list");
+  const status = await request("tools/call", {
+    name: "get_project_status",
+    arguments: {},
+  });
   const diagnosed = await request("tools/call", {
     name: "diagnose_visual",
     arguments: {
@@ -95,6 +106,12 @@ try {
     pre_initialize_refused: preInitialize.error?.code === -32002,
     tools: listed.result.tools.length,
     all_read_only: listed.result.tools.every((tool) => tool.annotations?.readOnlyHint === true),
+    package_version: packageManifest.version,
+    lock_present: packageLock !== null,
+    lock_version: packageLock?.version ?? null,
+    lock_root_version: packageLock?.packages?.[""]?.version ?? null,
+    mcp_version: initialized.result.serverInfo.version,
+    status_version: status.result.structuredContent.version,
     first_divergence: diagnosed.result.structuredContent.first_divergence.semantic,
     arbitrary_path_refused: refused.result.isError === true,
   };
@@ -103,6 +120,10 @@ try {
     !summary.malformed_requests_refused ||
     !summary.pre_initialize_refused ||
     !summary.all_read_only ||
+    (summary.lock_present && summary.package_version !== summary.lock_version) ||
+    (summary.lock_present && summary.package_version !== summary.lock_root_version) ||
+    summary.package_version !== summary.mcp_version ||
+    summary.package_version !== summary.status_version ||
     summary.first_divergence !== "albedo" ||
     !summary.arbitrary_path_refused
   ) {

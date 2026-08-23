@@ -2,6 +2,8 @@
 
 **Give your AI evidence, not another screenshot.**
 
+![Game Debug MCP turns semantic frame layers into sealed, AI-readable evidence](docs/assets/game-debug-mcp-hero.png)
+
 Game Debug MCP is an open, engine-neutral visual and performance debugger for AI-assisted game development. It turns saved frame buffers, IDs, traces, and capture receipts into deterministic measurements; walks those observations in causal order; identifies the earliest divergence it can actually prove; and tells the agent which smallest capture would reduce the remaining uncertainty.
 
 It works with any AI through either a read-only [Model Context Protocol](https://modelcontextprotocol.io/specification/2025-06-18/architecture) server or a JSON CLI. The model proposes and explains; the tool measures and refuses unsupported claims.

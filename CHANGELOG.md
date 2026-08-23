@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 — 2026-08-23
+
+Launch-surface update:
+
+- adds original, engine-neutral repository artwork illustrating semantic frame evidence flowing into a sealed, AI-readable bundle;
+- places the evidence workflow directly in the GitHub landing experience; and
+- synchronizes package, MCP handshake, and project-status version identity, with source-checkout lockfile parity checked when the lockfile is present; and
+- leaves the analyzer, MCP and CLI contracts, read-only authority, and explicit v0.1 proof boundaries unchanged.
+
 ## 0.1.1 — 2026-08-22
 
 Evidence-boundary hardening:
